@@ -3,6 +3,8 @@
 
 #include <string>
 
+using namespace std;
+
 enum Type {
     NORMAL,
     FIRE,
@@ -20,7 +22,7 @@ struct Species {
 };
 
 struct Pokemon {
-    std::string name;
+    string name;
     Type type;
     int level;
     int hp;
@@ -37,7 +39,7 @@ const Species* getSpecies(int index);
 Pokemon createPokemon(int speciesIndex, int level);
 int calcDamage(const Pokemon& attacker, const Pokemon& defender);
 int gainExp(Pokemon& pokemon, int amount);
-std::string typeName(Type type);
-std::string healthBar(const Pokemon& pokemon);
+string typeName(Type type);
+string healthBar(const Pokemon& pokemon);
 
 #endif

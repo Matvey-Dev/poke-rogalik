@@ -7,6 +7,8 @@
 #include <new>
 #include <string>
 
+using namespace std;
+
 static bool isValidCell(char cell) {
     if (cell == WALL) return true;
     if (cell == FLOOR) return true;
@@ -18,7 +20,7 @@ static bool isValidCell(char cell) {
 }
 
 bool saveGame(const Player& player, const Map& map, const char* file) {
-    std::ofstream output(file);
+    ofstream output(file);
 
     if (!output || map.cells == nullptr || player.team == nullptr) {
         return false;
@@ -57,8 +59,8 @@ bool saveGame(const Player& player, const Map& map, const char* file) {
     return output.good();
 }
 
-static bool loadPlayerData(std::ifstream& input, Player& loadedPlayer) {
-    if (!std::getline(input, loadedPlayer.name) || loadedPlayer.name.empty()) {
+static bool loadPlayerData(ifstream& input, Player& loadedPlayer) {
+    if (!getline(input, loadedPlayer.name) || loadedPlayer.name.empty()) {
         return false;
     }
 
@@ -77,9 +79,9 @@ static bool loadPlayerData(std::ifstream& input, Player& loadedPlayer) {
         return false;
     }
 
-    input.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    input.ignore(numeric_limits<streamsize>::max(), '\n');
 
-    loadedPlayer.team = new (std::nothrow) Pokemon[teamCount];
+    loadedPlayer.team = new (nothrow) Pokemon[teamCount];
 
     if (loadedPlayer.team == nullptr) {
         return false;
@@ -92,7 +94,7 @@ static bool loadPlayerData(std::ifstream& input, Player& loadedPlayer) {
         Pokemon pokemon;
         int typeNumber = 0;
 
-        if (!std::getline(input, pokemon.name) || pokemon.name.empty()) {
+        if (!getline(input, pokemon.name) || pokemon.name.empty()) {
             return false;
         }
 
@@ -112,13 +114,13 @@ static bool loadPlayerData(std::ifstream& input, Player& loadedPlayer) {
         loadedPlayer.team[i] = pokemon;
         loadedPlayer.teamSize++;
 
-        input.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        input.ignore(numeric_limits<streamsize>::max(), '\n');
     }
 
     return true;
 }
 
-static bool loadMapData(std::ifstream& input, const Player& player, Map& loadedMap) {
+static bool loadMapData(ifstream& input, const Player& player, Map& loadedMap) {
     int mapWidth = 0;
     int mapHeight = 0;
 
@@ -132,16 +134,16 @@ static bool loadMapData(std::ifstream& input, const Player& player, Map& loadedM
         return false;
     }
 
-    input.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    input.ignore(numeric_limits<streamsize>::max(), '\n');
 
     if (!createMap(loadedMap, mapWidth, mapHeight)) {
         return false;
     }
 
     for (int y = 0; y < mapHeight; y++) {
-        std::string row;
+        string row;
 
-        if (!std::getline(input, row) || static_cast<int>(row.length()) != mapWidth) {
+        if (!getline(input, row) || static_cast<int>(row.length()) != mapWidth) {
             return false;
         }
 
@@ -162,8 +164,8 @@ static bool loadMapData(std::ifstream& input, const Player& player, Map& loadedM
 }
 
 bool loadGame(Player& player, Map& map, const char* file) {
-    std::ifstream input(file);
-    std::string fileName;
+    ifstream input(file);
+    string fileName;
     int version = 0;
 
     if (!(input >> fileName >> version)) {
@@ -174,7 +176,7 @@ bool loadGame(Player& player, Map& map, const char* file) {
         return false;
     }
 
-    input.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    input.ignore(numeric_limits<streamsize>::max(), '\n');
 
     Player loadedPlayer;
     loadedPlayer.team = nullptr;
@@ -207,7 +209,7 @@ bool loadGame(Player& player, Map& map, const char* file) {
 }
 
 void appendScore(const Player& player, const char* file) {
-    std::ofstream output(file, std::ios::app);
+    ofstream output(file, ios::app);
 
     if (output) {
         output << player.name
@@ -218,17 +220,17 @@ void appendScore(const Player& player, const char* file) {
 }
 
 void printScores(const char* file) {
-    std::ifstream input(file);
-    std::string line;
+    ifstream input(file);
+    string line;
 
-    std::cout << "\n=== Рекорды ===\n";
+    cout << "\n=== Рекорды ===\n";
 
     if (!input) {
-        std::cout << "Рекордов пока нет.\n";
+        cout << "Рекордов пока нет.\n";
         return;
     }
 
-    while (std::getline(input, line)) {
-        std::cout << line << '\n';
+    while (getline(input, line)) {
+        cout << line << '\n';
     }
 }

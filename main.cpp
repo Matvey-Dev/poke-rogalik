@@ -1,14 +1,16 @@
-#include "game.h"
-#include "storage.h"
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
 #include <iostream>
 
-#ifdef _WIN32
-#include <windows.h>
-#endif
+#include "game.h"
+#include "storage.h"
+
+using namespace std;
 
 static void cleanup(Player& player, Map& map) {
     freePlayer(player);
@@ -16,21 +18,21 @@ static void cleanup(Player& player, Map& map) {
 }
 
 static bool startNewGame(Player& player, Map& map) {
-    std::string playerName = readLine("Имя тренера: ");
+    string playerName = readLine("Имя тренера: ");
 
     if (playerName.empty()) {
         playerName = "Тренер";
     }
 
     if (!initPlayer(player, playerName)) {
-        std::cout << "Не удалось выделить память для команды.\n";
+        cout << "Не удалось выделить память для команды.\n";
         return false;
     }
 
     chooseStarter(player);
 
     if (!createMap(map)) {
-        std::cout << "Не удалось создать карту.\n";
+        cout << "Не удалось создать карту.\n";
         freePlayer(player);
         return false;
     }
@@ -40,11 +42,11 @@ static bool startNewGame(Player& player, Map& map) {
 }
 
 static void printMainMenu() {
-    std::cout << "\n=== Поке-рогалик ===\n";
-    std::cout << "1) Новая игра\n";
-    std::cout << "2) Продолжить\n";
-    std::cout << "3) Рекорды\n";
-    std::cout << "0) Выход\n";
+    cout << "\n=== Поке-рогалик ===\n";
+    cout << "1) Новая игра\n";
+    cout << "2) Продолжить\n";
+    cout << "3) Рекорды\n";
+    cout << "0) Выход\n";
 }
 
 int main() {
@@ -53,11 +55,11 @@ int main() {
     SetConsoleOutputCP(CP_UTF8);
 #endif
 
-    std::srand(static_cast<unsigned int>(std::time(nullptr)));
+    srand(static_cast<unsigned int>(time(nullptr)));
 
     while (true) {
         printMainMenu();
-        std::string choice = readLine("> ");
+        string choice = readLine("> ");
 
         if (choice == "0") {
             break;
@@ -86,10 +88,10 @@ int main() {
             gameReady = loadGame(player, map);
 
             if (!gameReady) {
-                std::cout << "Сохранение отсутствует или повреждено.\n";
+                cout << "Сохранение отсутствует или повреждено.\n";
             }
         } else {
-            std::cout << "Неизвестный пункт меню.\n";
+            cout << "Неизвестный пункт меню.\n";
             continue;
         }
 
@@ -102,9 +104,9 @@ int main() {
 
         if (playerLost) {
             appendScore(player);
-            std::remove("save.txt");
+            remove("save.txt");
         } else if (!saveGame(player, map)) {
-            std::cout << "Не удалось сохранить игру.\n";
+            cout << "Не удалось сохранить игру.\n";
         }
 
         cleanup(player, map);

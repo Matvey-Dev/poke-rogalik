@@ -5,10 +5,12 @@
 #include "pokemon.h"
 #include <string>
 
+using namespace std;
+
 const int MAX_TEAM = 6;
 
 struct Player {
-    std::string name;
+    string name;
     int x;
     int y;
     Pokemon* team;
@@ -28,8 +30,8 @@ enum BattleResult {
     BATTLE_LOST
 };
 
-std::string readLine(const std::string& prompt);
-bool initPlayer(Player& player, const std::string& name);
+string readLine(const string& prompt);
+bool initPlayer(Player& player, const string& name);
 void freePlayer(Player& player);
 bool addToTeam(Player& player, const Pokemon& pokemon);
 int firstAlive(const Player& player);

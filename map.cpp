@@ -4,6 +4,8 @@
 #include <iostream>
 #include <new>
 
+using namespace std;
+
 bool createMap(Map& map, int width, int height) {
     map.width = 0;
     map.height = 0;
@@ -14,7 +16,7 @@ bool createMap(Map& map, int width, int height) {
     }
 
     // Сначала выделяем массив указателей на строки карты.
-    map.cells = new (std::nothrow) char*[height];
+    map.cells = new (nothrow) char*[height];
 
     if (map.cells == nullptr) {
         return false;
@@ -29,7 +31,7 @@ bool createMap(Map& map, int width, int height) {
     }
 
     for (int y = 0; y < height; y++) {
-        map.cells[y] = new (std::nothrow) char[width];
+        map.cells[y] = new (nothrow) char[width];
 
         if (map.cells[y] == nullptr) {
             freeMap(map);
@@ -65,7 +67,7 @@ void generateMap(Map& map) {
 
             if (onEdge) {
                 map.cells[y][x] = WALL;
-            } else if (std::rand() % 100 < 43) {
+            } else if (rand() % 100 < 43) {
                 map.cells[y][x] = GRASS_CELL;
             } else {
                 map.cells[y][x] = FLOOR;
@@ -87,8 +89,8 @@ void generateMap(Map& map) {
 
     // Добавляем на свободные клетки несколько предметов.
     for (int i = 0; i < 5; i++) {
-        int x = 2 + std::rand() % (map.width - 4);
-        int y = 2 + std::rand() % (map.height - 4);
+        int x = 2 + rand() % (map.width - 4);
+        int y = 2 + rand() % (map.height - 4);
 
         if (map.cells[y][x] == FLOOR) {
             map.cells[y][x] = ITEM;
@@ -100,12 +102,12 @@ void printMap(const Map& map, int playerX, int playerY) {
     for (int y = 0; y < map.height; y++) {
         for (int x = 0; x < map.width; x++) {
             if (x == playerX && y == playerY) {
-                std::cout << '@';
+                cout << '@';
             } else {
-                std::cout << map.cells[y][x];
+                cout << map.cells[y][x];
             }
         }
 
-        std::cout << '\n';
+        cout << '\n';
     }
 }

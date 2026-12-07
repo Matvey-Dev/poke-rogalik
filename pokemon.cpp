@@ -2,6 +2,8 @@
 
 #include <cstdlib>
 
+using namespace std;
+
 const Species SPECIES[] = {
     {"Иви", NORMAL, 20, 6},
     {"Чармандер", FIRE, 18, 7},
@@ -56,7 +58,7 @@ Pokemon createPokemon(int speciesIndex, int level) {
 
 int calcDamage(const Pokemon& attacker, const Pokemon& defender) {
     double typeMultiplier = MULTIPLIER[attacker.type][defender.type];
-    int randomPercent = 90 + std::rand() % 11;
+    int randomPercent = 90 + rand() % 11;
     int damage = static_cast<int>(attacker.attack * typeMultiplier * randomPercent / 100.0);
 
     if (damage < 1) {
@@ -85,7 +87,7 @@ int gainExp(Pokemon& pokemon, int amount) {
     return levelsGained;
 }
 
-std::string typeName(Type type) {
+string typeName(Type type) {
     if (type == NORMAL) return "обычный";
     if (type == FIRE) return "огонь";
     if (type == WATER) return "вода";
@@ -95,7 +97,7 @@ std::string typeName(Type type) {
     return "неизвестный";
 }
 
-std::string healthBar(const Pokemon& pokemon) {
+string healthBar(const Pokemon& pokemon) {
     int filled = 0;
 
     if (pokemon.maxHp > 0) {
@@ -105,7 +107,7 @@ std::string healthBar(const Pokemon& pokemon) {
     if (filled < 0) filled = 0;
     if (filled > 10) filled = 10;
 
-    std::string bar = "[";
+    string bar = "[";
 
     for (int i = 0; i < 10; i++) {
         if (i < filled) {

@@ -1,6 +1,8 @@
 #ifndef POKE_MAP_H
 #define POKE_MAP_H
 
+using namespace std;
+
 const int MAP_WIDTH = 20;
 const int MAP_HEIGHT = 10;
 

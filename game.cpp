@@ -5,24 +5,26 @@
 #include <iostream>
 #include <new>
 
-std::string readLine(const std::string& prompt) {
-    std::cout << prompt;
+using namespace std;
 
-    std::string line;
+string readLine(const string& prompt) {
+    cout << prompt;
 
-    if (!std::getline(std::cin, line)) {
+    string line;
+
+    if (!getline(cin, line)) {
         // Завершаем программу, если ввод закрыт, чтобы не зациклиться.
-        std::exit(0);
+        exit(0);
     }
 
     return line;
 }
 
-bool initPlayer(Player& player, const std::string& name) {
+bool initPlayer(Player& player, const string& name) {
     player.name = name;
     player.x = 1;
     player.y = 1;
-    player.team = new (std::nothrow) Pokemon[2];
+    player.team = new (nothrow) Pokemon[2];
     player.teamSize = 0;
     player.teamCapacity = 2;
     player.pokeballs = 5;
@@ -58,7 +60,7 @@ bool addToTeam(Player& player, const Pokemon& pokemon) {
             newCapacity = MAX_TEAM;
         }
 
-        Pokemon* newTeam = new (std::nothrow) Pokemon[newCapacity];
+        Pokemon* newTeam = new (nothrow) Pokemon[newCapacity];
 
         if (newTeam == nullptr) {
             return false;
@@ -91,12 +93,12 @@ int firstAlive(const Player& player) {
 }
 
 void printTeam(const Player& player) {
-    std::cout << "Команда:\n";
+    cout << "Команда:\n";
 
     for (int i = 0; i < player.teamSize; i++) {
         const Pokemon& pokemon = player.team[i];
 
-        std::cout << i + 1 << ") " << pokemon.name
+        cout << i + 1 << ") " << pokemon.name
                   << " (" << typeName(pokemon.type) << ")"
                   << " Ур. " << pokemon.level
                   << " HP " << pokemon.hp << "/" << pokemon.maxHp
@@ -126,22 +128,22 @@ bool usePotion(Player& player, int index) {
         pokemon.hp = pokemon.maxHp;
     }
 
-    std::cout << pokemon.name << " восстановил здоровье.\n";
+    cout << pokemon.name << " восстановил здоровье.\n";
     return true;
 }
 
-static char readCommand(const std::string& prompt) {
-    std::string line = readLine(prompt);
+static char readCommand(const string& prompt) {
+    string line = readLine(prompt);
 
     if (line.empty()) {
         return ' ';
     }
 
-    return static_cast<char>(std::tolower(static_cast<unsigned char>(line[0])));
+    return static_cast<char>(tolower(static_cast<unsigned char>(line[0])));
 }
 
-static int readMenuNumber(const std::string& prompt) {
-    std::string line = readLine(prompt);
+static int readMenuNumber(const string& prompt) {
+    string line = readLine(prompt);
 
     // В меню используются числа от 0 до 6, поэтому достаточно одной цифры.
     if (line.length() != 1 || line[0] < '0' || line[0] > '9') {
@@ -152,10 +154,10 @@ static int readMenuNumber(const std::string& prompt) {
 }
 
 void chooseStarter(Player& player) {
-    std::cout << "Выберите стартового покемона:\n";
+    cout << "Выберите стартового покемона:\n";
 
     for (int i = 0; i < 4; i++) {
-        std::cout << i + 1 << ") " << SPECIES[i].name
+        cout << i + 1 << ") " << SPECIES[i].name
                   << " — " << typeName(SPECIES[i].type) << '\n';
     }
 
@@ -168,12 +170,12 @@ void chooseStarter(Player& player) {
             return;
         }
 
-        std::cout << "Введите число от 1 до 4.\n";
+        cout << "Введите число от 1 до 4.\n";
     }
 }
 
 void playerStatus(const Player& player) {
-    std::cout << "Этаж " << player.depth
+    cout << "Этаж " << player.depth
               << " | шаги " << player.steps
               << " | покеболы " << player.pokeballs
               << " | зелья " << player.potions
@@ -196,30 +198,30 @@ static bool changeActivePokemon(Player& player, int& activeIndex) {
     int choice = readMenuNumber("Кого выбрать (номер, 0 — отмена): ");
 
     if (choice < 1 || choice > player.teamSize) {
-        std::cout << "Такого номера нет.\n";
+        cout << "Такого номера нет.\n";
         return false;
     }
 
     int newIndex = choice - 1;
 
     if (newIndex == activeIndex) {
-        std::cout << "Этот покемон уже участвует в бою.\n";
+        cout << "Этот покемон уже участвует в бою.\n";
         return false;
     }
 
     if (player.team[newIndex].hp <= 0) {
-        std::cout << "Этот покемон без сознания.\n";
+        cout << "Этот покемон без сознания.\n";
         return false;
     }
 
     activeIndex = newIndex;
-    std::cout << player.team[activeIndex].name << " выходит на бой.\n";
+    cout << player.team[activeIndex].name << " выходит на бой.\n";
     return true;
 }
 
 static bool throwPokeball(Player& player, Pokemon& wildPokemon, bool& turnUsed) {
     if (player.pokeballs <= 0) {
-        std::cout << "Покеболов нет.\n";
+        cout << "Покеболов нет.\n";
         return false;
     }
 
@@ -232,21 +234,21 @@ static bool throwPokeball(Player& player, Pokemon& wildPokemon, bool& turnUsed) 
         catchChance = 90;
     }
 
-    if (std::rand() % 100 < catchChance) {
-        std::cout << "Пойман! Шанс был " << catchChance << "%.\n";
+    if (rand() % 100 < catchChance) {
+        cout << "Пойман! Шанс был " << catchChance << "%.\n";
 
         if (addToTeam(player, wildPokemon)) {
             player.caught++;
-            std::cout << "Покемон добавлен в команду.\n";
+            cout << "Покемон добавлен в команду.\n";
         } else {
-            std::cout << "Команда полна, покемон отпущен.\n";
+            cout << "Команда полна, покемон отпущен.\n";
         }
 
         // Возвращаемся из боя сразу: массив команды мог переехать в памяти.
         return true;
     }
 
-    std::cout << "Покемон вырвался (шанс " << catchChance << "%).\n";
+    cout << "Покемон вырвался (шанс " << catchChance << "%).\n";
     turnUsed = true;
     return false;
 }
@@ -260,19 +262,19 @@ static void playerPokemonAttacks(Player& player, int activeIndex,
         wildPokemon.hp = 0;
     }
 
-    std::cout << "Нанесено урона: " << damage << ".\n";
+    cout << "Нанесено урона: " << damage << ".\n";
 }
 
 static void printBattleStatus(const Player& player, int activeIndex,
                               const Pokemon& wildPokemon) {
     const Pokemon& playerPokemon = player.team[activeIndex];
 
-    std::cout << "\n" << playerPokemon.name << " " << healthBar(playerPokemon)
+    cout << "\n" << playerPokemon.name << " " << healthBar(playerPokemon)
               << " " << playerPokemon.hp << "/" << playerPokemon.maxHp
               << " | " << wildPokemon.name << " " << healthBar(wildPokemon)
               << " " << wildPokemon.hp << "/" << wildPokemon.maxHp << "\n";
 
-    std::cout << "1 атака  2 покебол  3 зелье  4 смена  5 бежать\n";
+    cout << "1 атака  2 покебол  3 зелье  4 смена  5 бежать\n";
 }
 
 static bool wildPokemonAttacks(Player& player, int& activeIndex,
@@ -285,17 +287,17 @@ static bool wildPokemonAttacks(Player& player, int& activeIndex,
         playerPokemon.hp = 0;
     }
 
-    std::cout << wildPokemon.name << " атакует: -" << damage << " HP.\n";
+    cout << wildPokemon.name << " атакует: -" << damage << " HP.\n";
 
     if (playerPokemon.hp == 0) {
-        std::cout << playerPokemon.name << " потерял сознание.\n";
+        cout << playerPokemon.name << " потерял сознание.\n";
         activeIndex = firstAlive(player);
 
         if (activeIndex == -1) {
             return false;
         }
 
-        std::cout << player.team[activeIndex].name << " выходит на бой.\n";
+        cout << player.team[activeIndex].name << " выходит на бой.\n";
     }
 
     return true;
@@ -316,32 +318,32 @@ static bool handleBattleCommand(Player& player, Pokemon& wildPokemon,
         }
     } else if (command == '3') {
         if (player.potions <= 0) {
-            std::cout << "Зелий нет.\n";
+            cout << "Зелий нет.\n";
         } else if (healMenu(player)) {
             turnUsed = true;
         } else {
-            std::cout << "Зелье не использовано.\n";
+            cout << "Зелье не использовано.\n";
         }
     } else if (command == '4') {
         turnUsed = changeActivePokemon(player, activeIndex);
     } else if (command == '5') {
-        if (std::rand() % 100 < 50) {
-            std::cout << "Удалось убежать!\n";
+        if (rand() % 100 < 50) {
+            cout << "Удалось убежать!\n";
             battleResult = BATTLE_FLED;
             return true;
         }
 
-        std::cout << "Побег не удался.\n";
+        cout << "Побег не удался.\n";
         turnUsed = true;
     } else {
-        std::cout << "Неизвестная команда.\n";
+        cout << "Неизвестная команда.\n";
     }
 
     return false;
 }
 
 BattleResult battle(Player& player, Pokemon wildPokemon) {
-    std::cout << "Появился дикий " << wildPokemon.name
+    cout << "Появился дикий " << wildPokemon.name
               << " (ур. " << wildPokemon.level << ")!\n";
 
     int activeIndex = firstAlive(player);
@@ -364,7 +366,7 @@ BattleResult battle(Player& player, Pokemon wildPokemon) {
             int experience = wildPokemon.level * 8;
             int levels = gainExp(player.team[activeIndex], experience);
 
-            std::cout << "Победа! Получено опыта: " << experience
+            cout << "Победа! Получено опыта: " << experience
                       << ". Уровней получено: " << levels << ".\n";
             return BATTLE_WIN;
         }
@@ -395,28 +397,28 @@ static void enterNextFloor(Player& player, Map& map) {
     }
 
     generateMap(map);
-    std::cout << "Вы спустились на этаж " << player.depth << ".\n";
+    cout << "Вы спустились на этаж " << player.depth << ".\n";
 }
 
 static void collectItem(Player& player, Map& map) {
-    if (std::rand() % 2 == 0) {
+    if (rand() % 2 == 0) {
         player.potions++;
-        std::cout << "Найдено зелье.\n";
+        cout << "Найдено зелье.\n";
     } else {
         player.pokeballs += 2;
-        std::cout << "Найдены 2 покебола.\n";
+        cout << "Найдены 2 покебола.\n";
     }
 
     map.cells[player.y][player.x] = FLOOR;
 }
 
 static bool randomEncounter(Player& player) {
-    if (std::rand() % 100 >= 25) {
+    if (rand() % 100 >= 25) {
         return false;
     }
 
-    int speciesIndex = std::rand() % SPECIES_COUNT;
-    int level = player.depth + (std::rand() % 3) - 1;
+    int speciesIndex = rand() % SPECIES_COUNT;
+    int level = player.depth + (rand() % 3) - 1;
 
     if (level < 1) {
         level = 1;
@@ -426,7 +428,7 @@ static bool randomEncounter(Player& player) {
     BattleResult result = battle(player, wildPokemon);
 
     if (result == BATTLE_LOST) {
-        std::cout << "Вся команда потеряла сознание. Забег окончен.\n";
+        cout << "Вся команда потеряла сознание. Забег окончен.\n";
         return true;
     }
 
@@ -437,7 +439,7 @@ bool runGame(Player& player, Map& map) {
     while (true) {
         printMap(map, player.x, player.y);
         playerStatus(player);
-        std::cout << "w/a/s/d — ход, t — команда, p — зелье, q — сохранить и выйти\n";
+        cout << "w/a/s/d — ход, t — команда, p — зелье, q — сохранить и выйти\n";
 
         char command = readCommand("> ");
 
@@ -454,7 +456,7 @@ bool runGame(Player& player, Map& map) {
             int activeIndex = firstAlive(player);
 
             if (!usePotion(player, activeIndex)) {
-                std::cout << "Сейчас нельзя использовать зелье.\n";
+                cout << "Сейчас нельзя использовать зелье.\n";
             }
 
             continue;
@@ -472,12 +474,12 @@ bool runGame(Player& player, Map& map) {
         } else if (command == 'd') {
             nextX++;
         } else {
-            std::cout << "Неизвестная команда.\n";
+            cout << "Неизвестная команда.\n";
             continue;
         }
 
         if (map.cells[nextY][nextX] == WALL) {
-            std::cout << "Там стена.\n";
+            cout << "Там стена.\n";
             continue;
         }
 

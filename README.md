@@ -23,3 +23,9 @@ g++ -std=c++17 -Wall -Wextra main.cpp pokemon.cpp map.cpp game.cpp storage.cpp -
 - `main.cpp` — меню и жизненный цикл игры.
 
 `Map` владеет своим `char**`; не копируйте её присваиванием в пользовательском коде. Перед загрузкой нового сохранения текущие данные освобождаются. Расширение `team` делает прежние указатели на его элементы недействительными.
+
+## Visual Studio Code (Windows)
+
+Install the Microsoft C/C++ extension (`ms-vscode.cpptools`) and open this project folder in VS Code. Press `Ctrl+Shift+B` to build with the installed Visual Studio 2026 C++ compiler. Press `F5` to build and start the game under the debugger. The game opens in a separate console so keyboard input works.
+
+The VS Code settings in `.vscode/` use the Visual Studio installation on this computer. If Visual Studio is installed in a different location or version, update the paths in `tasks.json` and `c_cpp_properties.json`.

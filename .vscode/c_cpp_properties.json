@@ -1,0 +1,25 @@
+{
+  "configurations": [
+    {
+      "name": "Win32 MSVC",
+      "includePath": [
+        "${workspaceFolder}/**"
+      ],
+      "defines": [
+        "UNICODE",
+        "_UNICODE"
+      ],
+      "compilerPath": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.51.36231\\bin\\Hostx64\\x64\\cl.exe",
+      "compilerArgs": [
+        "/std:c++17",
+        "/W4",
+        "/EHsc",
+        "/utf-8"
+      ],
+      "cStandard": "c17",
+      "cppStandard": "c++17",
+      "intelliSenseMode": "windows-msvc-x64"
+    }
+  ],
+  "version": 4
+}

@@ -1,60 +1,234 @@
 #include "storage.h"
+
 #include <cstdio>
 #include <fstream>
-#include <iomanip>
 #include <iostream>
+#include <limits>
+#include <new>
+#include <string>
 
-bool saveGame(const Player& p, const Map& m, const char* file) {
-    std::ofstream out(file);
-    if (!out || !m.cells || !p.team) return false;
-    out << "POKEROGLIK 1\n" << std::quoted(p.name) << '\n'
-        << p.x << ' ' << p.y << ' ' << p.pokeballs << ' ' << p.potions << ' '
-        << p.depth << ' ' << p.steps << ' ' << p.caught << ' ' << p.teamSize << '\n';
-    for (int i=0;i<p.teamSize;++i) {
-        const Pokemon& x=p.team[i];
-        out << std::quoted(x.name) << ' ' << static_cast<int>(x.type) << ' '
-            << x.level << ' ' << x.hp << ' ' << x.maxHp << ' ' << x.attack << ' ' << x.exp << '\n';
-    }
-    out << m.width << ' ' << m.height << '\n';
-    for (int y=0;y<m.height;++y) for(int x=0;x<m.width;++x) out << m.cells[y][x];
-    out << '\n'; return out.good();
+static bool isValidCell(char cell) {
+    if (cell == WALL) return true;
+    if (cell == FLOOR) return true;
+    if (cell == GRASS_CELL) return true;
+    if (cell == ITEM) return true;
+    if (cell == EXIT_CELL) return true;
+
+    return false;
 }
-static bool validCell(char c) { return c==WALL || c==FLOOR || c==GRASS_CELL || c==ITEM || c==EXIT_CELL; }
-bool loadGame(Player& player, Map& map, const char* file) {
-    std::ifstream in(file);
-    std::string magic,name;
-    int version=0,x=0,y=0,balls=0,potions=0,depth=0,steps=0,caught=0,size=0;
-    if (!(in>>magic>>version) || magic!="POKEROGLIK" || version!=1 || !(in>>std::quoted(name)) ||
-        !(in>>x>>y>>balls>>potions>>depth>>steps>>caught>>size) || size<1 || size>MAX_TEAM ||
-        balls<0 || potions<0 || depth<1 || steps<0 || caught<0) return false;
-    Player tmp{name, x,y,nullptr,0,size,balls,potions,depth,steps,caught};
-    tmp.team=new(std::nothrow) Pokemon[size];
-    if(!tmp.team) return false;
-    for(int i=0;i<size;++i) {
-        std::string pname; int type=0,level=0,hp=0,maxHp=0,attack=0,exp=0;
-        if(!(in>>std::quoted(pname)>>type>>level>>hp>>maxHp>>attack>>exp) || type<0 || type>=TYPE_COUNT ||
-           level<1 || maxHp<1 || hp<0 || hp>maxHp || attack<1 || exp<0) { freePlayer(tmp); return false; }
-        tmp.team[i]={pname,static_cast<Type>(type),level,hp,maxHp,attack,exp}; ++tmp.teamSize;
+
+bool saveGame(const Player& player, const Map& map, const char* file) {
+    std::ofstream output(file);
+
+    if (!output || map.cells == nullptr || player.team == nullptr) {
+        return false;
     }
-    int width=0,height=0;
-    if(!(in>>width>>height) || width<5 || width>100 || height<5 || height>100 || x<1 || y<1 || x>=width-1 || y>=height-1) { freePlayer(tmp); return false; }
-    Map tempMap{0,0,nullptr};
-    if(!createMap(tempMap,width,height)) { freePlayer(tmp); return false; }
-    for(int r=0;r<height;++r) for(int c=0;c<width;++c) {
-        char cell=0; if(!(in>>cell) || !validCell(cell)) { freePlayer(tmp); freeMap(tempMap); return false; }
-        tempMap.cells[r][c]=cell;
+
+    // Версия 2 хранит имена отдельными строками, поэтому в них могут быть пробелы.
+    output << "POKEROGLIK 2\n";
+    output << player.name << '\n';
+    output << player.x << ' ' << player.y << ' '
+           << player.pokeballs << ' ' << player.potions << ' '
+           << player.depth << ' ' << player.steps << ' '
+           << player.caught << ' ' << player.teamSize << '\n';
+
+    for (int i = 0; i < player.teamSize; i++) {
+        const Pokemon& pokemon = player.team[i];
+
+        output << pokemon.name << '\n';
+        output << static_cast<int>(pokemon.type) << ' '
+               << pokemon.level << ' '
+               << pokemon.hp << ' '
+               << pokemon.maxHp << ' '
+               << pokemon.attack << ' '
+               << pokemon.exp << '\n';
     }
-    if(tempMap.cells[y][x]==WALL) { freePlayer(tmp); freeMap(tempMap); return false; }
-    freePlayer(player); freeMap(map); player=tmp; map=tempMap;
+
+    output << map.width << ' ' << map.height << '\n';
+
+    for (int y = 0; y < map.height; y++) {
+        for (int x = 0; x < map.width; x++) {
+            output << map.cells[y][x];
+        }
+
+        output << '\n';
+    }
+
+    return output.good();
+}
+
+static bool loadPlayerData(std::ifstream& input, Player& loadedPlayer) {
+    if (!std::getline(input, loadedPlayer.name) || loadedPlayer.name.empty()) {
+        return false;
+    }
+
+    int teamCount = 0;
+
+    if (!(input >> loadedPlayer.x >> loadedPlayer.y
+                 >> loadedPlayer.pokeballs >> loadedPlayer.potions
+                 >> loadedPlayer.depth >> loadedPlayer.steps
+                 >> loadedPlayer.caught >> teamCount)) {
+        return false;
+    }
+
+    if (loadedPlayer.pokeballs < 0 || loadedPlayer.potions < 0
+        || loadedPlayer.depth < 1 || loadedPlayer.steps < 0
+        || loadedPlayer.caught < 0 || teamCount < 1 || teamCount > MAX_TEAM) {
+        return false;
+    }
+
+    input.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+    loadedPlayer.team = new (std::nothrow) Pokemon[teamCount];
+
+    if (loadedPlayer.team == nullptr) {
+        return false;
+    }
+
+    loadedPlayer.teamCapacity = teamCount;
+    loadedPlayer.teamSize = 0;
+
+    for (int i = 0; i < teamCount; i++) {
+        Pokemon pokemon;
+        int typeNumber = 0;
+
+        if (!std::getline(input, pokemon.name) || pokemon.name.empty()) {
+            return false;
+        }
+
+        if (!(input >> typeNumber >> pokemon.level >> pokemon.hp
+                     >> pokemon.maxHp >> pokemon.attack >> pokemon.exp)) {
+            return false;
+        }
+
+        if (typeNumber < 0 || typeNumber >= TYPE_COUNT
+            || pokemon.level < 1 || pokemon.maxHp < 1
+            || pokemon.hp < 0 || pokemon.hp > pokemon.maxHp
+            || pokemon.attack < 1 || pokemon.exp < 0) {
+            return false;
+        }
+
+        pokemon.type = static_cast<Type>(typeNumber);
+        loadedPlayer.team[i] = pokemon;
+        loadedPlayer.teamSize++;
+
+        input.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    }
+
     return true;
 }
-void appendScore(const Player& p,const char* file) {
-    std::ofstream out(file,std::ios::app);
-    if(out) out << p.name << " | этаж " << p.depth << " | поймано " << p.caught << " | шаги " << p.steps << '\n';
+
+static bool loadMapData(std::ifstream& input, const Player& player, Map& loadedMap) {
+    int mapWidth = 0;
+    int mapHeight = 0;
+
+    if (!(input >> mapWidth >> mapHeight)) {
+        return false;
+    }
+
+    if (mapWidth < 5 || mapWidth > 100 || mapHeight < 5 || mapHeight > 100
+        || player.x < 1 || player.x >= mapWidth - 1
+        || player.y < 1 || player.y >= mapHeight - 1) {
+        return false;
+    }
+
+    input.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+    if (!createMap(loadedMap, mapWidth, mapHeight)) {
+        return false;
+    }
+
+    for (int y = 0; y < mapHeight; y++) {
+        std::string row;
+
+        if (!std::getline(input, row) || static_cast<int>(row.length()) != mapWidth) {
+            return false;
+        }
+
+        for (int x = 0; x < mapWidth; x++) {
+            if (!isValidCell(row[x])) {
+                return false;
+            }
+
+            loadedMap.cells[y][x] = row[x];
+        }
+    }
+
+    if (loadedMap.cells[player.y][player.x] == WALL) {
+        return false;
+    }
+
+    return true;
 }
+
+bool loadGame(Player& player, Map& map, const char* file) {
+    std::ifstream input(file);
+    std::string fileName;
+    int version = 0;
+
+    if (!(input >> fileName >> version)) {
+        return false;
+    }
+
+    if (fileName != "POKEROGLIK" || version != 2) {
+        return false;
+    }
+
+    input.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+    Player loadedPlayer;
+    loadedPlayer.team = nullptr;
+    loadedPlayer.teamSize = 0;
+    loadedPlayer.teamCapacity = 0;
+
+    Map loadedMap;
+    loadedMap.width = 0;
+    loadedMap.height = 0;
+    loadedMap.cells = nullptr;
+
+    if (!loadPlayerData(input, loadedPlayer)) {
+        freePlayer(loadedPlayer);
+        return false;
+    }
+
+    if (!loadMapData(input, loadedPlayer, loadedMap)) {
+        freePlayer(loadedPlayer);
+        freeMap(loadedMap);
+        return false;
+    }
+
+    // После присваивания массивы принадлежат player и map.
+    freePlayer(player);
+    freeMap(map);
+    player = loadedPlayer;
+    map = loadedMap;
+
+    return true;
+}
+
+void appendScore(const Player& player, const char* file) {
+    std::ofstream output(file, std::ios::app);
+
+    if (output) {
+        output << player.name
+               << " | этаж " << player.depth
+               << " | поймано " << player.caught
+               << " | шаги " << player.steps << '\n';
+    }
+}
+
 void printScores(const char* file) {
-    std::ifstream in(file); std::string line;
+    std::ifstream input(file);
+    std::string line;
+
     std::cout << "\n=== Рекорды ===\n";
-    if(!in) { std::cout << "Рекордов пока нет.\n"; return; }
-    while(std::getline(in,line)) std::cout << line << '\n';
+
+    if (!input) {
+        std::cout << "Рекордов пока нет.\n";
+        return;
+    }
+
+    while (std::getline(input, line)) {
+        std::cout << line << '\n';
+    }
 }

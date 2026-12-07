@@ -1,51 +1,120 @@
 #include "pokemon.h"
-#include <algorithm>
+
 #include <cstdlib>
 
 const Species SPECIES[] = {
-    {"Иви", NORMAL, 20, 6}, {"Чармандер", FIRE, 18, 7},
-    {"Сквиртл", WATER, 22, 6}, {"Бульбазавр", GRASS, 21, 6},
-    {"Пикачу", ELECTRIC, 17, 8}, {"Раттата", NORMAL, 16, 5}
+    {"Иви", NORMAL, 20, 6},
+    {"Чармандер", FIRE, 18, 7},
+    {"Сквиртл", WATER, 22, 6},
+    {"Бульбазавр", GRASS, 21, 6},
+    {"Пикачу", ELECTRIC, 17, 8},
+    {"Раттата", NORMAL, 16, 5}
 };
-const int SPECIES_COUNT = static_cast<int>(sizeof(SPECIES) / sizeof(SPECIES[0]));
+
+// В таблице видов шесть строк.
+const int SPECIES_COUNT = 6;
+
+// Строка — тип атаки, столбец — тип защищающегося покемона.
 const double MULTIPLIER[TYPE_COUNT][TYPE_COUNT] = {
-    {1,1,1,1,1}, {1,.5,.5,2,1}, {1,2,.5,.5,1},
-    {1,.5,2,.5,1}, {1,1,2,.5,.5}
+    {1.0, 1.0, 1.0, 1.0, 1.0},
+    {1.0, 0.5, 0.5, 2.0, 1.0},
+    {1.0, 2.0, 0.5, 0.5, 1.0},
+    {1.0, 0.5, 2.0, 0.5, 1.0},
+    {1.0, 1.0, 2.0, 0.5, 0.5}
 };
+
 const Species* getSpecies(int index) {
-    if (index < 0 || index >= SPECIES_COUNT) return nullptr;
+    if (index < 0 || index >= SPECIES_COUNT) {
+        return nullptr;
+    }
+
     return &SPECIES[index];
 }
+
 Pokemon createPokemon(int speciesIndex, int level) {
-    const Species* s = getSpecies(speciesIndex);
-    if (!s) s = getSpecies(0);
-    level = std::max(1, level);
-    Pokemon p{s->name, s->type, level, s->baseHp + (level-1)*3,
-              s->baseHp + (level-1)*3, s->baseAttack + (level-1), 0};
-    return p;
-}
-int calcDamage(const Pokemon& attacker, const Pokemon& defender) {
-    const double m = MULTIPLIER[attacker.type][defender.type];
-    const int spread = 90 + std::rand() % 11;
-    return std::max(1, static_cast<int>(attacker.attack * m * spread / 100.0));
-}
-int gainExp(Pokemon& p, int amount) {
-    p.exp += std::max(0, amount);
-    int levels = 0;
-    while (p.exp >= p.level * 10) {
-        p.exp -= p.level * 10;
-        ++p.level; ++levels; p.maxHp += 3; p.hp += 3; ++p.attack;
+    const Species* species = getSpecies(speciesIndex);
+
+    if (species == nullptr) {
+        species = getSpecies(0);
     }
-    return levels;
+
+    if (level < 1) {
+        level = 1;
+    }
+
+    Pokemon pokemon;
+    pokemon.name = species->name;
+    pokemon.type = species->type;
+    pokemon.level = level;
+    pokemon.maxHp = species->baseHp + (level - 1) * 3;
+    pokemon.hp = pokemon.maxHp;
+    pokemon.attack = species->baseAttack + level - 1;
+    pokemon.exp = 0;
+
+    return pokemon;
 }
+
+int calcDamage(const Pokemon& attacker, const Pokemon& defender) {
+    double typeMultiplier = MULTIPLIER[attacker.type][defender.type];
+    int randomPercent = 90 + std::rand() % 11;
+    int damage = static_cast<int>(attacker.attack * typeMultiplier * randomPercent / 100.0);
+
+    if (damage < 1) {
+        damage = 1;
+    }
+
+    return damage;
+}
+
+int gainExp(Pokemon& pokemon, int amount) {
+    if (amount > 0) {
+        pokemon.exp += amount;
+    }
+
+    int levelsGained = 0;
+
+    while (pokemon.exp >= pokemon.level * 10) {
+        pokemon.exp -= pokemon.level * 10;
+        pokemon.level++;
+        pokemon.maxHp += 3;
+        pokemon.hp += 3;
+        pokemon.attack++;
+        levelsGained++;
+    }
+
+    return levelsGained;
+}
+
 std::string typeName(Type type) {
-    static const char* names[] = {"обычный", "огонь", "вода", "трава", "электричество"};
-    if (type < NORMAL || type >= TYPE_COUNT) return "неизвестный";
-    return names[type];
+    if (type == NORMAL) return "обычный";
+    if (type == FIRE) return "огонь";
+    if (type == WATER) return "вода";
+    if (type == GRASS) return "трава";
+    if (type == ELECTRIC) return "электричество";
+
+    return "неизвестный";
 }
-std::string healthBar(const Pokemon& p) {
-    const int filled = p.maxHp > 0 ? std::max(0, std::min(10, p.hp * 10 / p.maxHp)) : 0;
+
+std::string healthBar(const Pokemon& pokemon) {
+    int filled = 0;
+
+    if (pokemon.maxHp > 0) {
+        filled = pokemon.hp * 10 / pokemon.maxHp;
+    }
+
+    if (filled < 0) filled = 0;
+    if (filled > 10) filled = 10;
+
     std::string bar = "[";
-    for (int i=0; i<10; ++i) bar += (i < filled) ? '#' : '-';
-    return bar + "]";
+
+    for (int i = 0; i < 10; i++) {
+        if (i < filled) {
+            bar += '#';
+        } else {
+            bar += '-';
+        }
+    }
+
+    bar += ']';
+    return bar;
 }

@@ -1,0 +1,8 @@
+*.exe
+*.obj
+*.o
+.vs/
+Debug/
+Release/
+save.txt
+scores.txt

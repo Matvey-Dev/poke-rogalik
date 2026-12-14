@@ -2,16 +2,16 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Поке-рогалик: запуск и отладка (MSVC)",
+      "name": "Поке-рогалик (Raylib)",
       "type": "cppvsdbg",
       "request": "launch",
-      "program": "${workspaceFolder}\\pokerogalik.exe",
+      "program": "${workspaceFolder}\\build\\Release\\pokerogalik-3d.exe",
       "args": [],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],
-      "externalConsole": true,
-      "preLaunchTask": "build-pokerogalik-msvc"
+      "externalConsole": false,
+      "preLaunchTask": "build-pokerogalik"
     }
   ]
 }

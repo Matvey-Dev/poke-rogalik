@@ -13,10 +13,8 @@ const Species SPECIES[] = {
     {"Раттата", NORMAL, 16, 5}
 };
 
-// В таблице видов шесть строк.
 const int SPECIES_COUNT = 6;
 
-// Строка — тип атаки, столбец — тип защищающегося покемона.
 const double MULTIPLIER[TYPE_COUNT][TYPE_COUNT] = {
     {1.0, 1.0, 1.0, 1.0, 1.0},
     {1.0, 0.5, 0.5, 2.0, 1.0},

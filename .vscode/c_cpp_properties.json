@@ -3,7 +3,8 @@
     {
       "name": "Win32 MSVC",
       "includePath": [
-        "${workspaceFolder}/**"
+        "${workspaceFolder}/**",
+        "${workspaceFolder}/build/_deps/raylib-src/src"
       ],
       "defines": [
         "UNICODE",

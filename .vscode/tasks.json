@@ -2,27 +2,37 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "build-pokerogalik-msvc",
+      "label": "configure-raylib",
       "type": "process",
-      "command": "cmd.exe",
-      "args": [
-        "/d",
-        "/c",
-        "call \"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\Common7\\Tools\\VsDevCmd.bat\" -arch=x64 && cl /nologo /std:c++17 /W4 /EHsc /utf-8 main.cpp pokemon.cpp map.cpp game.cpp storage.cpp /Fe:pokerogalik.exe"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": "$msCompile",
-      "group": {
-        "kind": "build",
-        "isDefault": true
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true
-      }
+      "command": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\Common7\\IDE\\CommonExtensions\\Microsoft\\CMake\\CMake\\bin\\cmake.exe",
+      "args": ["-S", ".", "-B", "build"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "build-raylib",
+      "type": "process",
+      "command": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\Common7\\IDE\\CommonExtensions\\Microsoft\\CMake\\CMake\\bin\\cmake.exe",
+      "args": ["--build", "build", "--config", "Release", "--target", "pokerogalik"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": "configure-raylib",
+      "problemMatcher": []
+    },
+    {
+      "label": "build-pokerogalik",
+      "dependsOn": "build-raylib",
+      "dependsOrder": "sequence",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "build-console-version",
+      "type": "process",
+      "command": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\Common7\\IDE\\CommonExtensions\\Microsoft\\CMake\\CMake\\bin\\cmake.exe",
+      "args": ["--build", "build", "--config", "Release", "--target", "pokerogalik-console"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": "configure-raylib",
+      "problemMatcher": []
     }
   ]
 }

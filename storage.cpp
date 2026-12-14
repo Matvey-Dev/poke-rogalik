@@ -26,7 +26,6 @@ bool saveGame(const Player& player, const Map& map, const char* file) {
         return false;
     }
 
-    // Версия 2 хранит имена отдельными строками, поэтому в них могут быть пробелы.
     output << "POKEROGLIK 2\n";
     output << player.name << '\n';
     output << player.x << ' ' << player.y << ' '
@@ -199,7 +198,6 @@ bool loadGame(Player& player, Map& map, const char* file) {
         return false;
     }
 
-    // После присваивания массивы принадлежат player и map.
     freePlayer(player);
     freeMap(map);
     player = loadedPlayer;

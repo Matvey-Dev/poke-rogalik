@@ -15,7 +15,6 @@ bool createMap(Map& map, int width, int height) {
         return false;
     }
 
-    // Сначала выделяем массив указателей на строки карты.
     map.cells = new (nothrow) char*[height];
 
     if (map.cells == nullptr) {
@@ -25,7 +24,6 @@ bool createMap(Map& map, int width, int height) {
     map.width = width;
     map.height = height;
 
-    // Пока строки не созданы, записываем nullptr, чтобы их было безопасно удалить.
     for (int y = 0; y < height; y++) {
         map.cells[y] = nullptr;
     }
@@ -75,7 +73,6 @@ void generateMap(Map& map) {
         }
     }
 
-    // Этот коридор всегда соединяет старт и выход.
     for (int x = 1; x < map.width - 1; x++) {
         map.cells[1][x] = FLOOR;
     }
@@ -87,7 +84,6 @@ void generateMap(Map& map) {
     map.cells[1][1] = FLOOR;
     map.cells[map.height - 2][map.width - 2] = EXIT_CELL;
 
-    // Добавляем на свободные клетки несколько предметов.
     for (int i = 0; i < 5; i++) {
         int x = 2 + rand() % (map.width - 4);
         int y = 2 + rand() % (map.height - 4);

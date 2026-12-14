@@ -13,7 +13,6 @@ string readLine(const string& prompt) {
     string line;
 
     if (!getline(cin, line)) {
-        // Завершаем программу, если ввод закрыт, чтобы не зациклиться.
         exit(0);
     }
 
@@ -66,12 +65,10 @@ bool addToTeam(Player& player, const Pokemon& pokemon) {
             return false;
         }
 
-        // Копируем покемонов в новый, более вместительный массив.
         for (int i = 0; i < player.teamSize; i++) {
             newTeam[i] = player.team[i];
         }
 
-        // Удаляем старый массив и запоминаем адрес нового.
         delete[] player.team;
         player.team = newTeam;
         player.teamCapacity = newCapacity;
@@ -144,8 +141,6 @@ static char readCommand(const string& prompt) {
 
 static int readMenuNumber(const string& prompt) {
     string line = readLine(prompt);
-
-    // В меню используются числа от 0 до 6, поэтому достаточно одной цифры.
     if (line.length() != 1 || line[0] < '0' || line[0] > '9') {
         return -1;
     }
@@ -243,8 +238,6 @@ static bool throwPokeball(Player& player, Pokemon& wildPokemon, bool& turnUsed) 
         } else {
             cout << "Команда полна, покемон отпущен.\n";
         }
-
-        // Возвращаемся из боя сразу: массив команды мог переехать в памяти.
         return true;
     }
 

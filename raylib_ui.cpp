@@ -64,6 +64,28 @@ struct GameState {
     int previousY = 1;
 };
 
+struct PartyCardLayout {
+    Rectangle bounds{};
+    bool large = false;
+    int row = 0;
+};
+
+PartyCardLayout partyCardLayout(const GameState& state, int index) {
+    int count = state.player.teamSize;
+    if (count <= 1) return {{390, 145, 420, 500}, true, 0};
+    if (count == 2) return {{185.0f + index * 430.0f, 145, 400, 500}, true, 0};
+    if (count == 3) return {{65.0f + index * 365.0f, 145, 330, 500}, true, 0};
+
+    int row = index / 3;
+    int column = index % 3;
+    int itemsOnRow = min(3, count - row * 3);
+    float rowWidth = itemsOnRow * 330.0f + (itemsOnRow - 1) * 35.0f;
+    float firstX = (SCREEN_WIDTH - rowWidth) * 0.5f;
+    float x = firstX + column * 365.0f;
+    float y = row == 0 ? 145.0f : 413.0f;
+    return {{x, y, 330, 245}, false, row};
+}
+
 Font gameFont{};
 bool customFont = false;
 const int MODEL_COUNT = 6;
@@ -926,12 +948,15 @@ void renderCharacterOverlay(const GameState& state) {
         }
     } else if (state.screen == PARTY) {
         for (int i = 0; i < state.player.teamSize; i++) {
-            int column = i % 3;
-            int row = i / 3;
-            float centerX = 230.0f + static_cast<float>(column) * 365.0f;
+            PartyCardLayout layout = partyCardLayout(state, i);
+            float centerX = layout.bounds.x + layout.bounds.width * 0.5f;
             float x = (centerX - SCREEN_WIDTH * 0.5f) / 60.0f;
-            float z = row == 0 ? -2.8f : 2.8f;
-            drawPokemon3D(state.player.team[i], {x, 0.05f, z}, 1.12f);
+            float z = layout.large ? -0.55f : (layout.row == 0 ? -2.8f : -0.10f);
+            float size = layout.large
+                ? (state.player.teamSize == 1 ? 2.38f
+                   : state.player.teamSize == 2 ? 2.16f : 1.86f)
+                : 1.10f;
+            drawPokemon3D(state.player.team[i], {x, 0.05f, z}, size);
         }
     } else if (state.player.teamSize > 0) {
         int activeIndex = max(0, min(state.activePokemon, state.player.teamSize - 1));
@@ -1467,37 +1492,99 @@ void drawBattle(GameState& state) {
     drawMessage(state);
 }
 
-void drawParty(GameState& state) {
-    drawHeader(state.battleActive ? "ВЫБЕРИ ПОКЕМОНА" : "ТВОЯ КОМАНДА", "Нажми на карточку, чтобы посмотреть покемона или сменить активного");
+void drawPartyBackground(GameState& state) {
+    drawHeader(state.battleActive ? "ВЫБЕРИ ПОКЕМОНА" : "ТВОЯ КОМАНДА",
+               "Выбери напарника для исследования или боя");
     for (int i = 0; i < state.player.teamSize; i++) {
-        int column = i % 3;
-        int row = i / 3;
-        float x = 65.0f + static_cast<float>(column) * 365.0f;
-        float y = 135.0f + static_cast<float>(row) * 285.0f;
-        Rectangle card = {x, y, 330, 250};
-        drawPanel(card, i == state.activePokemon ? Color{46, 75, 64, 190}
-                                                 : Color{25, 40, 38, 165});
-        if (i == state.activePokemon) DrawRectangleLinesEx(card, 3.0f, ACCENT);
+        Rectangle card = partyCardLayout(state, i).bounds;
+        drawPanel(card, i == state.activePokemon ? Color{31, 51, 44, 248}
+                                                 : Color{21, 33, 32, 246});
+        if (i == state.activePokemon) DrawRectangleRoundedLinesEx(card, 0.035f,
+                                                                  8, 2.2f, ACCENT);
+    }
+}
+
+void drawPartyForeground(GameState& state) {
+    for (int i = 0; i < state.player.teamSize; i++) {
+        PartyCardLayout layout = partyCardLayout(state, i);
+        Rectangle card = layout.bounds;
+        float x = card.x;
+        float y = card.y;
         const Pokemon& pokemon = state.player.team[i];
-        text(to_string(i + 1) + ". " + pokemon.name, x + 24, y + 150, 20);
-        drawTypeIcon(x + 294, y + 162, pokemon.type);
-        text(typeName(pokemon.type) + " • Ур. " + to_string(pokemon.level), x + 24, y + 180, 15, MUTED);
-        drawHealthBar(x + 24, y + 211, 280, pokemon.hp, pokemon.maxHp);
+        bool active = i == state.activePokemon;
+        Rectangle numberBadge = {x + card.width - 92.0f, y + 17.0f, 72.0f, 38.0f};
+        DrawRectangleRounded(numberBadge, 0.20f, 8, Color{41, 58, 51, 248});
+        DrawRectangleRoundedLinesEx(numberBadge, 0.20f, 8, 1.0f,
+                                    Color{112, 145, 124, 220});
+        string number = to_string(i + 1);
+        text(number, numberBadge.x + (numberBadge.width - textWidth(number, 16)) * 0.5f,
+             numberBadge.y + 9.0f, 16, UI_TEXT);
+
+        if (layout.large) {
+            text(active ? "ТВОЙ НАПАРНИК" : "ПОКЕМОН КОМАНДЫ",
+                 x + 26.0f, y + 292.0f, 11, active ? ACCENT : MUTED);
+            text(pokemon.name, x + 26.0f, y + 313.0f, 25, UI_TEXT);
+            drawTypeIcon(x + card.width - 40.0f, y + 346.0f, pokemon.type);
+            text(typeName(pokemon.type) + "  •  Ур. " + to_string(pokemon.level),
+                 x + 27.0f, y + 347.0f, 15, typeColor(pokemon.type));
+            text("ЗДОРОВЬЕ", x + 27.0f, y + 379.0f, 11, MUTED);
+            string hpText = to_string(pokemon.hp) + " / " + to_string(pokemon.maxHp);
+            float hpWidth = textWidth(hpText, 12);
+            text(hpText, x + card.width - hpWidth - 27.0f, y + 378.0f, 12, MUTED);
+            drawHealthBar(x + 27.0f, y + 398.0f, card.width - 54.0f,
+                          pokemon.hp, pokemon.maxHp);
+
+            string actionLabel = pokemon.hp <= 0 ? "Выбыл"
+                : active ? (state.battleActive ? "Уже в бою" : "Активный покемон")
+                         : (state.battleActive ? "Выбрать для боя" : "Выбрать активным");
+            bool actionClicked = button({x + 27.0f, y + 430.0f,
+                                         card.width - 54.0f, 46.0f},
+                                        actionLabel, pokemon.hp > 0 && !active);
+            Vector2 mouse = logicalMousePosition();
+            bool cardClicked = CheckCollisionPointRec(mouse, card) &&
+                               IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+            if (actionClicked || cardClicked) {
+                if (state.battleActive) {
+                    if (pokemon.hp > 0 && !active) {
+                        changePokemon(state, i);
+                        if (state.screen != MENU) state.screen = BATTLE;
+                    }
+                } else if (pokemon.hp > 0) {
+                    state.activePokemon = i;
+                }
+            }
+            continue;
+        }
+
+        text(pokemon.name, x + 24.0f, y + 148.0f, 20,
+             pokemon.hp > 0 ? UI_TEXT : MUTED);
+        drawTypeIcon(x + card.width - 36.0f, y + 163.0f, pokemon.type);
+        text(typeName(pokemon.type) + "  •  Ур. " + to_string(pokemon.level),
+             x + 24.0f, y + 178.0f, 14, typeColor(pokemon.type));
+        text(to_string(pokemon.hp) + " / " + to_string(pokemon.maxHp) + " HP",
+             x + 24.0f, y + 199.0f, 11, MUTED);
+        drawHealthBar(x + 24.0f, y + 216.0f, card.width - 48.0f,
+                      pokemon.hp, pokemon.maxHp);
         bool selectedCard = CheckCollisionPointRec(logicalMousePosition(), card) &&
                             IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
-        bool selectedNumber = button({x + 230, y + 18, 75, 38}, to_string(i + 1));
-        if (selectedCard || selectedNumber) {
+        if (selectedCard) {
             if (state.battleActive) {
-                if (pokemon.hp > 0 && i != state.activePokemon) {
+                if (pokemon.hp > 0 && !active) {
                     changePokemon(state, i);
                     if (state.screen != MENU) state.screen = BATTLE;
                 }
-            } else state.activePokemon = i;
+            } else if (pokemon.hp > 0) state.activePokemon = i;
         }
     }
-    if (button({460, 710, 280, 50}, state.battleActive ? "Назад в бой" : "Продолжить исследование")) {
+    if (button({430, 680, 340, 48},
+               state.battleActive ? "Вернуться в бой" : "Продолжить исследование")) {
         state.screen = state.battleActive ? BATTLE : WORLD;
     }
+}
+
+void drawParty(GameState& state) {
+    drawPartyBackground(state);
+    drawPartyForeground(state);
 }
 
 void drawScores() {
@@ -1668,6 +1755,18 @@ int runRaylibGame() {
             rlPushMatrix();
             rlScalef(UI_SCALE_X, UI_SCALE_Y, 1.0f);
             drawStarterPickForeground(state);
+            rlPopMatrix();
+        } else if (state.screen == PARTY) {
+            rlPushMatrix();
+            rlScalef(UI_SCALE_X, UI_SCALE_Y, 1.0f);
+            drawPartyBackground(state);
+            rlPopMatrix();
+
+            compositeCharacterOverlay(state);
+
+            rlPushMatrix();
+            rlScalef(UI_SCALE_X, UI_SCALE_Y, 1.0f);
+            drawPartyForeground(state);
             rlPopMatrix();
         } else {
             compositeCharacterOverlay(state);

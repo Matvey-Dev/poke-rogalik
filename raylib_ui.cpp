@@ -1300,16 +1300,25 @@ void drawNameEntry(GameState& state) {
     }
 }
 
-void drawStarterPick(GameState& state) {
+void drawStarterPickBackground(GameState& state) {
     drawHeader("ВЫБЕРИ СТАРТОВОГО ПОКЕМОНА", "Это будет твой первый напарник, " + state.trainerName + "!");
-    const int species[] = {0, 1, 2, 3};
     const float cardWidth = 250;
     for (int i = 0; i < 4; i++) {
         float x = 70.0f + static_cast<float>(i) * 270.0f;
         Rectangle card = {x, 165, cardWidth, 445};
         bool selected = state.selectedStarter == i;
-        drawPanel(card, selected ? Color{46, 75, 64, 190} : Color{25, 40, 38, 165});
+        drawPanel(card, selected ? Color{38, 65, 52, 248}
+                                 : Color{22, 34, 32, 246});
         if (selected) DrawRectangleLinesEx(card, 3.0f, ACCENT);
+    }
+}
+
+void drawStarterPickForeground(GameState& state) {
+    const int species[] = {0, 1, 2, 3};
+    const float cardWidth = 250;
+    for (int i = 0; i < 4; i++) {
+        float x = 70.0f + static_cast<float>(i) * 270.0f;
+        bool selected = state.selectedStarter == i;
         Pokemon pokemon = createPokemon(species[i], 1);
         float nameWidth = textWidth(pokemon.name, 23);
         text(pokemon.name, x + (cardWidth - nameWidth) / 2, 425, 23);
@@ -1327,6 +1336,11 @@ void drawStarterPick(GameState& state) {
             showMessage(state, "В путь, " + state.trainerName + "!");
         } else showMessage(state, "Не удалось подготовить игру.");
     }
+}
+
+void drawStarterPick(GameState& state) {
+    drawStarterPickBackground(state);
+    drawStarterPickForeground(state);
 }
 
 void drawMiniMap(const Map& map, int playerX, int playerY) {
@@ -1607,11 +1621,25 @@ int runRaylibGame() {
                         -static_cast<float>(sceneTexture.texture.height)},
                        {0, 0, static_cast<float>(OUTPUT_WIDTH),
                         static_cast<float>(OUTPUT_HEIGHT)}, {0, 0}, 0, WHITE);
-        compositeCharacterOverlay(state);
-        rlPushMatrix();
-        rlScalef(UI_SCALE_X, UI_SCALE_Y, 1.0f);
-        drawCurrentScreen(state);
-        rlPopMatrix();
+        if (state.screen == STARTER_PICK) {
+            rlPushMatrix();
+            rlScalef(UI_SCALE_X, UI_SCALE_Y, 1.0f);
+            drawStarterPickBackground(state);
+            rlPopMatrix();
+
+            compositeCharacterOverlay(state);
+
+            rlPushMatrix();
+            rlScalef(UI_SCALE_X, UI_SCALE_Y, 1.0f);
+            drawStarterPickForeground(state);
+            rlPopMatrix();
+        } else {
+            compositeCharacterOverlay(state);
+            rlPushMatrix();
+            rlScalef(UI_SCALE_X, UI_SCALE_Y, 1.0f);
+            drawCurrentScreen(state);
+            rlPopMatrix();
+        }
         EndTextureMode();
 
         float scale = min(static_cast<float>(GetScreenWidth()) / OUTPUT_WIDTH,

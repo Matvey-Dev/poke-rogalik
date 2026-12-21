@@ -26,6 +26,7 @@ const int OUTPUT_WIDTH = 1920;
 const int OUTPUT_HEIGHT = 1080;
 const float UI_SCALE_X = static_cast<float>(OUTPUT_WIDTH) / SCREEN_WIDTH;
 const float UI_SCALE_Y = static_cast<float>(OUTPUT_HEIGHT) / SCREEN_HEIGHT;
+const float MOVE_REPEAT_INTERVAL = 0.17f;
 const Color BACKGROUND = {18, 27, 28, 255};
 const Color PANEL = {31, 43, 42, 255};
 const Color PANEL_LIGHT = {48, 65, 60, 255};
@@ -52,6 +53,8 @@ struct GameState {
     string message;
     float messageTime = 0.0f;
     float walkTime = 0.0f;
+    float moveRepeatTime = 0.0f;
+    int heldMoveKey = 0;
     float playerAttackTime = 0.0f;
     float wildAttackTime = 0.0f;
     float effectivenessTime = 0.0f;
@@ -1612,9 +1615,14 @@ void updateInput(GameState& state) {
     if (state.messageTime > 0) state.messageTime -= frameTime;
     else state.messageVisible = false;
     state.walkTime = max(0.0f, state.walkTime - frameTime);
+    state.moveRepeatTime = max(0.0f, state.moveRepeatTime - frameTime);
     state.playerAttackTime = max(0.0f, state.playerAttackTime - frameTime);
     state.wildAttackTime = max(0.0f, state.wildAttackTime - frameTime);
     state.effectivenessTime = max(0.0f, state.effectivenessTime - frameTime);
+    if (state.screen != WORLD) {
+        state.heldMoveKey = 0;
+        state.moveRepeatTime = 0.0f;
+    }
 
     if (state.screen == MENU && IsKeyPressed(KEY_ESCAPE)) state.shouldExit = true;
     if (state.screen == NAME_ENTRY) {
@@ -1651,10 +1659,35 @@ void updateInput(GameState& state) {
             int alive = firstAlive(state.player);
             if (alive >= 0 && healPokemon(state.player, alive)) showMessage(state, "Использовано зелье.");
             else showMessage(state, "Сейчас нельзя использовать зелье.");
-        } else if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) movePlayer(state, 0, -1);
-        else if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_DOWN)) movePlayer(state, 0, 1);
-        else if (IsKeyPressed(KEY_A) || IsKeyPressed(KEY_LEFT)) movePlayer(state, -1, 0);
-        else if (IsKeyPressed(KEY_D) || IsKeyPressed(KEY_RIGHT)) movePlayer(state, 1, 0);
+        } else {
+            int moveKey = 0;
+            int dx = 0;
+            int dy = 0;
+            if (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP)) {
+                moveKey = KEY_W;
+                dy = -1;
+            } else if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN)) {
+                moveKey = KEY_S;
+                dy = 1;
+            } else if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT)) {
+                moveKey = KEY_A;
+                dx = -1;
+            } else if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) {
+                moveKey = KEY_D;
+                dx = 1;
+            }
+
+            if (moveKey != state.heldMoveKey) {
+                state.heldMoveKey = moveKey;
+                state.moveRepeatTime = 0.0f;
+            }
+            if (moveKey == 0) {
+                state.moveRepeatTime = 0.0f;
+            } else if (state.moveRepeatTime <= 0.0f) {
+                movePlayer(state, dx, dy);
+                state.moveRepeatTime = MOVE_REPEAT_INTERVAL;
+            }
+        }
     } else if (state.screen == PARTY) {
         if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_T)) state.screen = state.battleActive ? BATTLE : WORLD;
         for (int i = 0; i < state.player.teamSize; i++) {

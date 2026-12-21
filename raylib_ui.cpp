@@ -1371,28 +1371,64 @@ void drawMiniMap(const Map& map, int playerX, int playerY) {
 void drawWorld(GameState& state) {
     drawHeader("ЭТАЖ " + to_string(state.player.depth), "Тренер " + state.player.name + " • найди выход на следующий этаж");
     drawMiniMap(state.map, state.player.x, state.player.y);
-    text("ЦЕЛЬ", 70, 278, 14, UI_GOLD);
-    text("Найди светлую арку", 70, 300, 17, UI_TEXT);
-    text("на краю леса", 70, 323, 17, UI_TEXT);
-    drawPanel({770, 145, 355, 510});
-    text("КОМАНДА", 800, 170, 23, UI_GOLD);
-    text("Покемонов: " + to_string(state.player.teamSize) + "/" + to_string(MAX_TEAM), 800, 203, 15, MUTED);
+    drawPanel({56, 274, 206, 132}, Color{24, 39, 36, 235});
+    DrawCircle(82, 306, 12, Color{51, 78, 62, 255});
+    DrawCircleLines(82, 306, 12, UI_GOLD);
+    DrawCircle(82, 306, 4, ACCENT);
+    text("ЦЕЛЬ ЭТАЖА", 104, 294, 13, UI_GOLD);
+    text("Найди светлую", 76, 329, 16, UI_TEXT);
+    text("арку в лесу", 76, 353, 16, UI_TEXT);
+
+    bool compactRoster = state.player.teamSize > 4;
+    float rosterHeight = compactRoster ? 425.0f : 355.0f;
+    drawPanel({770, 145, 355, rosterHeight}, Color{24, 38, 36, 243});
+    text("КОМАНДА", 795, 166, 22, UI_GOLD);
+    text(to_string(state.player.teamSize) + "/" + to_string(MAX_TEAM) + " покемонов",
+         795, 197, 14, MUTED);
     for (int i = 0; i < state.player.teamSize; i++) {
         const Pokemon& pokemon = state.player.team[i];
-        float y = 238.0f + static_cast<float>(i) * 58.0f;
-        drawTypeIcon(815, y + 13, pokemon.type);
-        text(pokemon.name, 838, y, 16);
-        text("Ур. " + to_string(pokemon.level), 1042, y, 14, MUTED);
-        drawHealthBar(838, y + 26, 245, pokemon.hp, pokemon.maxHp);
+        float y = (compactRoster ? 207.0f : 225.0f) +
+                  static_cast<float>(i) * (compactRoster ? 47.0f : 58.0f);
+        float rowHeight = compactRoster ? 42.0f : 52.0f;
+        bool active = i == state.activePokemon;
+        DrawRectangleRounded({788, y - 5, 319, rowHeight}, 0.14f, 8,
+                             active ? Color{47, 68, 57, 245}
+                                    : Color{27, 42, 39, 205});
+        if (active) {
+            DrawRectangleRounded({788, y - 5, 3, rowHeight}, 0.5f, 4, ACCENT);
+        }
+        drawTypeIcon(815, y + (compactRoster ? 9.0f : 12.0f), pokemon.type);
+        text(pokemon.name, 838, y - 1, 15, pokemon.hp > 0 ? UI_TEXT : MUTED);
+        text("Ур. " + to_string(pokemon.level), 1040, y, 12, MUTED);
+        drawHealthBar(838, y + (compactRoster ? 18.0f : 24.0f), 185,
+                      pokemon.hp, pokemon.maxHp);
+        text(to_string(pokemon.hp) + "/" + to_string(pokemon.maxHp),
+             1032, y + (compactRoster ? 17.0f : 23.0f), 10, MUTED);
     }
-    DrawLine(800, 595, 1095, 595, Color{76, 99, 77, 255});
-    text("Покеболы: " + to_string(state.player.pokeballs), 800, 610, 16);
-    text("Зелья: " + to_string(state.player.potions), 955, 610, 16);
-    Rectangle control = {770, 675, 355, 74};
-    drawPanel(control, Color{22, 39, 35, 255});
-    text("WASD / стрелки — ходить", 790, 688, 15, UI_TEXT);
-    text("T — команда   P — зелье", 790, 715, 14, MUTED);
-    text("Esc — сохранить и вернуться", 790, 736, 14, MUTED);
+    float suppliesLineY = compactRoster ? 488.0f : 459.0f;
+    DrawLineEx({795, suppliesLineY}, {1100, suppliesLineY}, 1.0f,
+               Color{147, 171, 151, 92});
+    text("Покеболы", 795, suppliesLineY + 19.0f, 13, MUTED);
+    text(to_string(state.player.pokeballs), 870, suppliesLineY + 17.0f, 16, UI_TEXT);
+    text("Зелья", 963, suppliesLineY + 19.0f, 13, MUTED);
+    text(to_string(state.player.potions), 1010, suppliesLineY + 17.0f, 16, UI_TEXT);
+
+    float controlsY = compactRoster ? 579.0f : 515.0f;
+    drawPanel({770, controlsY, 355, 115}, Color{22, 36, 34, 245});
+    text("УПРАВЛЕНИЕ", 793, controlsY + 11.0f, 12, UI_GOLD);
+    DrawRectangleRounded({792, controlsY + 34.0f, 63, 24}, 0.3f, 6,
+                         Color{50, 67, 59, 255});
+    text("WASD", 802, controlsY + 39.0f, 12, UI_TEXT);
+    text("или стрелки — движение", 866, controlsY + 39.0f, 13, MUTED);
+    DrawRectangleRounded({792, controlsY + 63.0f, 22, 22}, 0.3f, 6,
+                         Color{50, 67, 59, 255});
+    text("T", 799, controlsY + 66.0f, 12, UI_TEXT);
+    text("команда", 821, controlsY + 66.0f, 12, MUTED);
+    DrawRectangleRounded({900, controlsY + 63.0f, 22, 22}, 0.3f, 6,
+                         Color{50, 67, 59, 255});
+    text("P", 907, controlsY + 66.0f, 12, UI_TEXT);
+    text("зелье", 929, controlsY + 66.0f, 12, MUTED);
+    text("Esc — сохранить и вернуться", 793, controlsY + 91.0f, 12, MUTED);
     if (state.messageVisible && state.messageTime > 0) drawMessage(state);
 }
 

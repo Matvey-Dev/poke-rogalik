@@ -22,6 +22,10 @@ namespace {
 
 const int SCREEN_WIDTH = 1200;
 const int SCREEN_HEIGHT = 780;
+const int OUTPUT_WIDTH = 1920;
+const int OUTPUT_HEIGHT = 1080;
+const float UI_SCALE_X = static_cast<float>(OUTPUT_WIDTH) / SCREEN_WIDTH;
+const float UI_SCALE_Y = static_cast<float>(OUTPUT_HEIGHT) / SCREEN_HEIGHT;
 const Color BACKGROUND = {18, 27, 28, 255};
 const Color PANEL = {31, 43, 42, 255};
 const Color PANEL_LIGHT = {48, 65, 60, 255};
@@ -97,11 +101,12 @@ const char* const MODEL_FILES[MODEL_COUNT] = {
 
 Vector2 logicalMousePosition() {
     Vector2 mouse = GetMousePosition();
-    float scale = min(static_cast<float>(GetScreenWidth()) / SCREEN_WIDTH,
-                      static_cast<float>(GetScreenHeight()) / SCREEN_HEIGHT);
-    float offsetX = (GetScreenWidth() - SCREEN_WIDTH * scale) * 0.5f;
-    float offsetY = (GetScreenHeight() - SCREEN_HEIGHT * scale) * 0.5f;
-    return {(mouse.x - offsetX) / scale, (mouse.y - offsetY) / scale};
+    float scale = min(static_cast<float>(GetScreenWidth()) / OUTPUT_WIDTH,
+                      static_cast<float>(GetScreenHeight()) / OUTPUT_HEIGHT);
+    float offsetX = (GetScreenWidth() - OUTPUT_WIDTH * scale) * 0.5f;
+    float offsetY = (GetScreenHeight() - OUTPUT_HEIGHT * scale) * 0.5f;
+    return {(mouse.x - offsetX) / scale / UI_SCALE_X,
+            (mouse.y - offsetY) / scale / UI_SCALE_Y};
 }
 
 void text(const string& value, float x, float y, float size, Color color = UI_TEXT) {
@@ -134,6 +139,52 @@ bool button(Rectangle bounds, const string& label, bool enabled = true) {
          bounds.y + (bounds.height - size) / 2.0f - 1.0f, size,
          enabled ? UI_TEXT : MUTED);
     return enabled && hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+}
+
+bool menuAction(Rectangle bounds, const string& title, const string& hint,
+                bool primary, bool enabled = true) {
+    Vector2 mouse = logicalMousePosition();
+    bool hovered = CheckCollisionPointRec(mouse, bounds);
+    bool active = enabled && hovered;
+    Color fill = primary
+        ? (active ? Color{242, 207, 139, 255} : Color{226, 187, 116, 255})
+        : (active ? Color{58, 76, 69, 248} : Color{39, 54, 51, 238});
+    Color edge = primary ? Color{255, 231, 183, 255}
+                         : (active ? Color{144, 187, 157, 255}
+                                   : Color{82, 105, 94, 255});
+    Color titleColor = primary ? Color{34, 41, 36, 255} : UI_TEXT;
+    Color hintColor = primary ? Color{78, 76, 59, 255} : MUTED;
+    if (!enabled) {
+        fill = Color{35, 44, 42, 220};
+        edge = Color{59, 71, 66, 255};
+        titleColor = Color{132, 145, 137, 255};
+        hintColor = Color{111, 125, 117, 255};
+    }
+
+    DrawRectangleRounded({bounds.x, bounds.y + 4, bounds.width, bounds.height},
+                         0.22f, 10, Color{5, 12, 14, 105});
+    DrawRectangleRounded(bounds, 0.22f, 10, fill);
+    DrawRectangleRoundedLinesEx(bounds, 0.22f, 10, active ? 2.0f : 1.1f, edge);
+    float iconX = bounds.x + 30.0f;
+    float iconY = bounds.y + bounds.height * 0.5f;
+    DrawCircleV({iconX, iconY}, 15.0f,
+                primary ? Color{191, 148, 79, 255} : Color{54, 76, 66, 255});
+    if (primary) {
+        DrawTriangle({iconX - 4.0f, iconY - 7.0f},
+                     {iconX - 4.0f, iconY + 7.0f},
+                     {iconX + 8.0f, iconY}, Color{255, 246, 222, 255});
+    } else {
+        DrawCircleLines(static_cast<int>(iconX), static_cast<int>(iconY), 5.0f,
+                        enabled ? ACCENT : MUTED);
+    }
+
+    float titleSize = 18.0f;
+    float hintSize = 11.0f;
+    text(title, bounds.x + 59.0f, bounds.y + 12.0f, titleSize, titleColor);
+    text(hint, bounds.x + 59.0f, bounds.y + 35.0f, hintSize, hintColor);
+    text(active ? ">" : "+", bounds.x + bounds.width - 29.0f,
+         bounds.y + 17.0f, 18.0f, enabled ? titleColor : hintColor);
+    return active && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 }
 
 Color typeColor(Type type) {
@@ -325,7 +376,9 @@ Camera3D makeTiltedCamera(Vector3 target, float viewHeight) {
     camera.target = target;
     camera.up = {0, 1, 0};
     float distance = sqrtf(20.0f * 20.0f + 12.0f * 12.0f);
-    camera.fovy = 2.0f * atanf(viewHeight / (2.0f * distance)) * 57.29578f;
+    float horizontalView = viewHeight * SCREEN_WIDTH / SCREEN_HEIGHT;
+    float fullHdViewHeight = horizontalView * OUTPUT_HEIGHT / OUTPUT_WIDTH;
+    camera.fovy = 2.0f * atanf(fullHdViewHeight / (2.0f * distance)) * 57.29578f;
     camera.projection = CAMERA_PERSPECTIVE;
     return camera;
 }
@@ -744,7 +797,7 @@ void drawCombatBurst(float x, float z, Color color, float progress) {
 }
 
 void drawBattle3D(const GameState& state) {
-    DrawRectangleGradientV(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
+    DrawRectangleGradientV(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT,
                            Color{139, 174, 178, 255}, Color{176, 190, 160, 255});
     BeginMode3D(makeTiltedCamera({0.0f, 0.8f, 0.0f}, 13.0f));
 
@@ -923,8 +976,8 @@ void compositeCharacterOverlay(const GameState& state) {
     DrawTexturePro(characterOverlayTexture.texture,
                    {0, 0, static_cast<float>(characterOverlayTexture.texture.width),
                     -static_cast<float>(characterOverlayTexture.texture.height)},
-                   {0, 0, static_cast<float>(SCREEN_WIDTH),
-                    static_cast<float>(SCREEN_HEIGHT)},
+                   {0, 0, static_cast<float>(OUTPUT_WIDTH),
+                    static_cast<float>(OUTPUT_HEIGHT)},
                    {0, 0}, 0, WHITE);
 }
 
@@ -1161,12 +1214,38 @@ void unloadCharacterModels() {
 }
 
 void drawMenu(GameState& state) {
-    drawHeader("ПОКЕ-РОГАЛИК", "Исследуй подземелья. Лови покемонов. Стань лучшим тренером.");
-    drawPanel({85, 145, 490, 530});
-    text("ПРИКЛЮЧЕНИЕ ЖДЁТ", 125, 185, 26, UI_GOLD);
-    text("Твоя команда уже готова к путешествию", 125, 226, 17, MUTED);
-    if (button({125, 285, 390, 58}, "Новая игра")) startNewGame(state);
-    if (button({125, 360, 390, 58}, "Продолжить", FileExists("save.txt"))) {
+    DrawRectangleGradientV(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
+                           Color{8, 17, 18, 174}, Color{10, 19, 18, 28});
+
+    DrawCircle(76, 65, 24, Color{29, 49, 42, 245});
+    DrawCircleLines(76, 65, 24, Color{220, 184, 116, 255});
+    DrawCircle(76, 65, 7, ACCENT);
+    DrawCircleLines(76, 65, 13, Color{190, 211, 186, 190});
+    text("ПОКЕ-РОГАЛИК", 115, 38, 31, UI_TEXT);
+    text("ПРИКЛЮЧЕНИЕ НАЧИНАЕТСЯ С ТЕБЯ", 118, 79, 12, MUTED);
+    string worldNote = "НОВЫЙ МАРШРУТ  •  НОВАЯ КОМАНДА";
+    float worldNoteWidth = textWidth(worldNote, 12);
+    text(worldNote, SCREEN_WIDTH - 58.0f - worldNoteWidth, 59, 12,
+         Color{210, 221, 202, 220});
+    DrawLineEx({58, 119}, {SCREEN_WIDTH - 58.0f, 119}, 1.0f,
+               Color{210, 222, 205, 72});
+
+    drawPanel({55, 151, 490, 567}, Color{18, 29, 30, 238});
+    text("ТВОЁ ПРИКЛЮЧЕНИЕ", 91, 183, 12, ACCENT);
+    text("Впереди — целый мир", 91, 216, 27, UI_TEXT);
+    text("Исследуй этажи, находи союзников", 91, 257, 15, MUTED);
+    text("и становись сильнее с каждым боем.", 91, 280, 15, MUTED);
+    DrawLineEx({91, 315}, {509, 315}, 1.0f, Color{190, 210, 191, 55});
+
+    if (menuAction({88, 335, 424, 62}, "Начать новое приключение",
+                   "Создать героя и выбрать первого покемона", true)) {
+        startNewGame(state);
+    }
+    bool canContinue = FileExists("save.txt");
+    if (menuAction({88, 406, 424, 62}, "Продолжить путь",
+                   canContinue ? "Вернуться к сохранённому забегу"
+                               : "Сохранение пока не найдено",
+                   false, canContinue)) {
         if (loadGame(state.player, state.map)) {
             state.hasGame = true;
             state.activePokemon = max(0, firstAlive(state.player));
@@ -1175,15 +1254,35 @@ void drawMenu(GameState& state) {
             state.screen = WORLD;
         } else showMessage(state, "Сохранение отсутствует или повреждено.");
     }
-    if (button({125, 435, 390, 58}, "Таблица рекордов")) state.screen = SCORES;
-    if (button({125, 510, 390, 58}, "Выход")) state.shouldExit = true;
-    text("ESC — выход", 125, 610, 16, MUTED);
-
-    if (SPECIES_COUNT > 2) {
-        Pokemon display = createPokemon((static_cast<int>(GetTime() / 4) % 4) + 1, 5);
-        text(display.name, 790, 585, 25, UI_TEXT);
-        text(typeName(display.type), 812, 620, 18, MUTED);
+    if (menuAction({88, 477, 424, 62}, "Таблица рекордов",
+                   "Посмотреть результаты тренеров", false)) {
+        state.screen = SCORES;
     }
+    if (menuAction({88, 548, 424, 62}, "Выйти из игры",
+                   "Завершить приключение", false)) {
+        state.shouldExit = true;
+    }
+    DrawCircle(99, 657, 3, UI_GOLD);
+    text("WASD", 113, 648, 12, UI_TEXT);
+    text("исследование", 159, 648, 12, MUTED);
+    DrawCircle(270, 657, 3, UI_GOLD);
+    text("1–5", 284, 648, 12, UI_TEXT);
+    text("команды в бою", 316, 648, 12, MUTED);
+
+    int previewIndex = (static_cast<int>(GetTime() / 4) % 4) + 1;
+    Pokemon display = createPokemon(previewIndex, 5);
+    Rectangle companionCard = {730, 581, 397, 100};
+    DrawRectangleRounded(companionCard, 0.18f, 12, Color{20, 33, 33, 221});
+    DrawRectangleRoundedLinesEx(companionCard, 0.18f, 12, 1.2f,
+                                Color{205, 220, 199, 100});
+    DrawCircle(759, 613, 5, typeColor(display.type));
+    text("ТВОЙ ВОЗМОЖНЫЙ НАПАРНИК", 774, 602, 11, MUTED);
+    text(display.name, 756, 628, 22, UI_TEXT);
+    float typeWidth = textWidth(typeName(display.type), 13);
+    DrawRectangleRounded({1056 - typeWidth - 20, 634, typeWidth + 18, 25},
+                         0.45f, 8, Color{43, 61, 52, 244});
+    text(typeName(display.type), 1045 - typeWidth, 639, 13,
+         typeColor(display.type));
 }
 
 void drawNameEntry(GameState& state) {
@@ -1457,12 +1556,12 @@ void drawCurrentScreen(GameState& state) {
 
 int runRaylibGame() {
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
-    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Поке-рогалик — Raylib");
-    SetWindowMinSize(960, 624);
+    InitWindow(OUTPUT_WIDTH, OUTPUT_HEIGHT, "Поке-рогалик — Raylib");
+    SetWindowMinSize(1280, 720);
     SetTargetFPS(60);
-    sceneTexture = LoadRenderTexture(SCREEN_WIDTH, SCREEN_HEIGHT);
-    interfaceTexture = LoadRenderTexture(SCREEN_WIDTH, SCREEN_HEIGHT);
-    characterOverlayTexture = LoadRenderTexture(SCREEN_WIDTH, SCREEN_HEIGHT);
+    sceneTexture = LoadRenderTexture(OUTPUT_WIDTH, OUTPUT_HEIGHT);
+    interfaceTexture = LoadRenderTexture(OUTPUT_WIDTH, OUTPUT_HEIGHT);
+    characterOverlayTexture = LoadRenderTexture(OUTPUT_WIDTH, OUTPUT_HEIGHT);
     SetTextureFilter(sceneTexture.texture, TEXTURE_FILTER_BILINEAR);
     SetTextureFilter(interfaceTexture.texture, TEXTURE_FILTER_BILINEAR);
     SetTextureFilter(characterOverlayTexture.texture, TEXTURE_FILTER_BILINEAR);
@@ -1506,16 +1605,19 @@ int runRaylibGame() {
         DrawTexturePro(sceneTexture.texture,
                        {0, 0, static_cast<float>(sceneTexture.texture.width),
                         -static_cast<float>(sceneTexture.texture.height)},
-                       {0, 0, static_cast<float>(SCREEN_WIDTH),
-                        static_cast<float>(SCREEN_HEIGHT)}, {0, 0}, 0, WHITE);
+                       {0, 0, static_cast<float>(OUTPUT_WIDTH),
+                        static_cast<float>(OUTPUT_HEIGHT)}, {0, 0}, 0, WHITE);
         compositeCharacterOverlay(state);
+        rlPushMatrix();
+        rlScalef(UI_SCALE_X, UI_SCALE_Y, 1.0f);
         drawCurrentScreen(state);
+        rlPopMatrix();
         EndTextureMode();
 
-        float scale = min(static_cast<float>(GetScreenWidth()) / SCREEN_WIDTH,
-                          static_cast<float>(GetScreenHeight()) / SCREEN_HEIGHT);
-        float width = SCREEN_WIDTH * scale;
-        float height = SCREEN_HEIGHT * scale;
+        float scale = min(static_cast<float>(GetScreenWidth()) / OUTPUT_WIDTH,
+                          static_cast<float>(GetScreenHeight()) / OUTPUT_HEIGHT);
+        float width = OUTPUT_WIDTH * scale;
+        float height = OUTPUT_HEIGHT * scale;
         float x = (GetScreenWidth() - width) * 0.5f;
         float y = (GetScreenHeight() - height) * 0.5f;
         DrawTexturePro(interfaceTexture.texture,
